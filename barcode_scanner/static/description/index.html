@@ -463,6 +463,11 @@ screen reads scans:</p>
 
 </span><span class="nx">useBarcodeHandler</span><span class="p">({</span><span class="nx">onScan</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">barcode</span><span class="p">,</span><span class="w"> </span><span class="nx">parsed</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">onScan</span><span class="p">(</span><span class="nx">barcode</span><span class="p">,</span><span class="w"> </span><span class="nx">parsed</span><span class="p">)});</span>
 </pre>
+<p>To test without a scanner, open the app in debug mode (<tt class="docutils literal"><span class="pre">?debug=1</span></tt>).
+While a screen reads scans, a bug button appears in the corner: click
+it, type a barcode and press <em>Enter</em> or <em>Scan</em>. The barcode goes through
+the same parsers and scan handlers as a real scan, with
+<tt class="docutils literal">source: &quot;debug&quot;</tt>.</p>
 </div>
 <div class="section" id="bug-tracker">
 <h2><a class="toc-backref" href="#toc-entry-2">Bug Tracker</a></h2>
