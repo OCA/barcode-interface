@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_scrap_form_inherit_reason" model="ir.ui.view">
+        <field name="name">stock.scrap.form.inherit.reason</field>
+        <field name="model">stock.scrap</field>
+        <field name="inherit_id" ref="stock.stock_scrap_form_view" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='lot_id']" position="after">
+                <field
+                    name="scrap_reason_tag_ids"
+                    widget="many2many_tags"
+                    options="{'no_create_edit': True}"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>
