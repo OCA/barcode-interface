@@ -68,7 +68,7 @@ Register a screen:
 
 .. code:: js
 
-   import {barcodeScreens} from "@barcode_scanner/js/registries";
+   import {barcodeScreens} from "@barcode_scanner/registries.esm";
 
    barcodeScreens.add("my_screen", {component: MyScreen});
 
@@ -77,7 +77,7 @@ returns a truthy value consumes the scan):
 
 .. code:: js
 
-   import {barcodeScanHandlers} from "@barcode_scanner/js/registries";
+   import {barcodeScanHandlers} from "@barcode_scanner/registries.esm";
 
    barcodeScanHandlers.add("my_handler", {
        async handle(barcode, parsed, {api, navigate, notify}) {
@@ -89,7 +89,7 @@ Register a home-screen tile:
 
 .. code:: js
 
-   import {barcodeMenuTiles} from "@barcode_scanner/js/registries";
+   import {barcodeMenuTiles} from "@barcode_scanner/registries.esm";
 
    barcodeMenuTiles.add("my_tile", {
        label: "My Screen",
@@ -102,7 +102,7 @@ built-in EAN13 one; return ``null`` to let the next parser try):
 
 .. code:: js
 
-   import {barcodeParsers} from "@barcode_scanner/js/registries";
+   import {barcodeParsers} from "@barcode_scanner/registries.esm";
 
    barcodeParsers.add("my_symbology", (barcode) => {
        // return {type: "...", value: "<product code>", ...} or null
@@ -114,7 +114,7 @@ awaited when the app opens; one that fails is logged and skipped:
 
 .. code:: js
 
-   import {barcodeStartupTasks} from "@barcode_scanner/js/registries";
+   import {barcodeStartupTasks} from "@barcode_scanner/registries.esm";
 
    barcodeStartupTasks.add("my_config", (env) => loadMyConfig(env.services.orm));
 
@@ -125,7 +125,7 @@ screen reads scans:
 
 .. code:: js
 
-   import {useBarcodeHandler} from "@barcode_scanner/js/hooks/use_barcode_handler.esm";
+   import {useBarcodeHandler} from "@barcode_scanner/hooks/use_barcode_handler.esm";
 
    useBarcodeHandler({onScan: (barcode, parsed) => this.onScan(barcode, parsed)});
 
@@ -156,9 +156,15 @@ Authors
 Contributors
 ------------
 
-- `Antonio David Ruban Espinal <https://github.com/antoniodavid>`__
-- `Zuzanna Elzbieta Szalaty
-  Szalaty <https://github.com/szalatyzuzanna>`__
+- `Binhex Cloud <https://www.binhex.cloud/>`__:
+
+  - `Antonio David Ruban Espinal <https://github.com/antoniodavid>`__
+  - `Zuzanna Elzbieta Szalaty
+    Szalaty <https://github.com/szalatyzuzanna>`__
+
+- `Dixmit <https://dixmit.com>`__:
+
+  - Enric Tobella
 
 Maintainers
 -----------
