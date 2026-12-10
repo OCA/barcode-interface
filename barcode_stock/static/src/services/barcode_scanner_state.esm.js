@@ -85,7 +85,7 @@ export class BarcodeScannerState extends Reactive {
      * work out from quantities is rounded to them (see roundQty). They come
      * from a quantity field that is stored with them, not from precision_get
      * over RPC: once `account` is installed it overrides that method without
-     * @api.model, and the call then takes the precision's name for ids.
+     * `@api.model`, and the call then takes the precision's name for ids.
      */
     async loadQuantityDecimals() {
         const fields = await this.orm.call(
@@ -269,6 +269,7 @@ export class BarcodeScannerState extends Reactive {
         }
     }
 
+    // eslint-disable-next-line complexity
     buildIndexes() {
         const indexes = {
             movesById: {},
@@ -701,6 +702,7 @@ export class BarcodeScannerState extends Reactive {
         );
     }
 
+    // eslint-disable-next-line complexity
     stageMoveLine({
         moveId,
         moveLineId,
@@ -859,6 +861,7 @@ export class BarcodeScannerState extends Reactive {
      * handle — one unit unless the barcode states otherwise — and the lot or
      * serial it carries, resolved to a known lot when there is one.
      */
+    // eslint-disable-next-line complexity
     applyScanResult(scan) {
         const barcode = scan.product || scan.value || scan.barcode;
         const candidates = barcode ? this.getMoveCandidatesForBarcode(barcode) : [];

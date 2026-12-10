@@ -1,7 +1,7 @@
 import {Reactive} from "@web/core/utils/reactive";
+import {barcodeScreens} from "../registries.esm";
 import {browser} from "@web/core/browser/browser";
 import {registry} from "@web/core/registry";
-import {barcodeScreens} from "../registries.esm";
 
 const HISTORY_LIMIT = 50;
 
@@ -46,6 +46,7 @@ export class BarcodeRouter extends Reactive {
         }
     }
 
+    // eslint-disable-next-line complexity
     navigate(routeName, params = {}, options = {}) {
         if (!barcodeScreens.contains(routeName)) {
             throw new Error(`Unknown route: ${routeName}`);
@@ -56,6 +57,7 @@ export class BarcodeRouter extends Reactive {
             if (isNaN(pickingId) || pickingId <= 0) {
                 throw new Error(`Invalid pickingId: ${params.pickingId}`);
             }
+            // eslint-disable-next-line no-param-reassign
             params = {...params, pickingId};
         }
         if (params.picking_id !== undefined) {
@@ -63,6 +65,7 @@ export class BarcodeRouter extends Reactive {
             if (isNaN(pickingId) || pickingId <= 0) {
                 throw new Error(`Invalid picking_id: ${params.picking_id}`);
             }
+            // eslint-disable-next-line no-param-reassign
             params = {...params, picking_id: pickingId};
         }
 

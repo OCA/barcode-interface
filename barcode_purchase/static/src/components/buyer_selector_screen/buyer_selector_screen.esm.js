@@ -1,9 +1,9 @@
-import {barcodeScreens} from "@barcode_scanner/registries.esm";
 import {Component, onWillStart, useState} from "@odoo/owl";
-import {useService} from "@web/core/utils/hooks";
-import {useBarcodeScanner} from "@barcode_scanner/hooks/use_inventory.esm";
-import {useBarcodeHandler} from "@barcode_scanner/hooks/use_barcode_handler.esm";
+import {barcodeScreens} from "@barcode_scanner/registries.esm";
 import {recordImageUrl} from "../../utils/avatar.esm";
+import {useBarcodeHandler} from "@barcode_scanner/hooks/use_barcode_handler.esm";
+import {useBarcodeScanner} from "@barcode_scanner/hooks/use_inventory.esm";
+import {useService} from "@web/core/utils/hooks";
 
 /**
  * Pick the buyer for a purchase order -- Odoo's native `user_id` on

@@ -128,6 +128,7 @@ export class InternalTransferScreen extends Component {
         await this.addScannedProduct(productCode, parsedData);
     }
 
+    // eslint-disable-next-line complexity
     async addScannedProduct(productCode, parsedData = null) {
         // A GS1 GTIN has several equivalent forms; the product may be stored
         // under any of them, so match every candidate (like the picking screen).
@@ -466,6 +467,7 @@ export class InternalTransferScreen extends Component {
         return true;
     }
 
+    // eslint-disable-next-line complexity
     async checkAvailability() {
         if (!this.validateForm()) {
             return;

@@ -1,10 +1,10 @@
 import {Component, useState} from "@odoo/owl";
+import {barcodeMenuTiles, barcodeScreens} from "../../registries.esm";
 import {_t} from "@web/core/l10n/translation";
-import {useService} from "@web/core/utils/hooks";
-import {user} from "@web/core/user";
 import {imageUrl} from "@web/core/utils/urls";
 import {useBarcodeDispatcher} from "../../hooks/use_barcode_dispatcher.esm";
-import {barcodeMenuTiles, barcodeScreens} from "../../registries.esm";
+import {useService} from "@web/core/utils/hooks";
+import {user} from "@web/core/user";
 
 export class MainScreen extends Component {
     setup() {

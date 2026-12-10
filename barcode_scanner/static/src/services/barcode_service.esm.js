@@ -1,7 +1,7 @@
 import {EventBus, reactive} from "@odoo/owl";
+import {parseBarcode} from "../utils/barcode_parser.esm";
 import {registry} from "@web/core/registry";
 import {session} from "@web/session";
-import {parseBarcode} from "../utils/barcode_parser.esm";
 
 /**
  * Barcode capture for the scanning SPA, built for the Munbyn Android PDAs used
@@ -45,6 +45,7 @@ function normalizeGs1Separators(str) {
 // For the on-screen feedback: render control chars (incl. the GS1 separator),
 // the "control pictures" block and the replacement box as a visible middot, so
 // the whole scanned code stays readable.
+// eslint-disable-next-line no-control-regex
 const NON_PRINTABLE = /[\x00-\x1f\x7f␀-␿�]/g;
 
 function isEditable(element) {
@@ -224,6 +225,7 @@ export const barcodeService = {
             }
         }
 
+        // eslint-disable-next-line complexity
         function onKeyDown(ev) {
             if (!ev.key || ev.key === "Unidentified") {
                 // IME character noise: the real text is in barcodeInput.value.

@@ -1,8 +1,8 @@
-import {useEnv} from "@odoo/owl";
 import {_t} from "@web/core/l10n/translation";
-import {useService} from "@web/core/utils/hooks";
-import {useBarcodeHandler} from "./use_barcode_handler.esm";
 import {barcodeScanHandlers} from "../registries.esm";
+import {useBarcodeHandler} from "./use_barcode_handler.esm";
+import {useEnv} from "@odoo/owl";
+import {useService} from "@web/core/utils/hooks";
 
 /**
  * Runs a scanned barcode through the registered scan handlers, in `sequence`

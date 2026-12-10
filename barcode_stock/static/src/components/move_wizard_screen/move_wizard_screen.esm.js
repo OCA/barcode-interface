@@ -24,10 +24,12 @@ function sameLotName(left, right) {
 }
 
 export class MoveWizardScreen extends Component {
+    // eslint-disable-next-line complexity
     setup() {
         this.inventory = useBarcodeScanner();
         this.store = useService("barcodeStore");
         this.barcodeScannerState = useService("barcodeScannerState");
+        // eslint-disable-next-line no-sync
         this.barcodeScannerSync = useService("barcodeScannerSync");
         this.feedback = useService("barcodeScannerFeedback");
         this.onLotChange = this.onLotChange.bind(this);
@@ -390,6 +392,7 @@ export class MoveWizardScreen extends Component {
      * @returns {Promise<Boolean>} whether it was picked
      */
     async pickUnreservedLot() {
+        // eslint-disable-next-line no-sync
         await this.barcodeScannerSync.flush();
         try {
             await this.inventory.call("stock.move", "barcode_pick_lot", [
@@ -964,6 +967,7 @@ export class MoveWizardScreen extends Component {
         );
     }
 
+    // eslint-disable-next-line complexity
     async confirmPick() {
         const pickedLotName = this.selectedLot?.name || this.state.newLotName;
         if (this.isSerialAlreadyPicked(this.selectedLotIdNumber, pickedLotName)) {
@@ -1016,6 +1020,7 @@ export class MoveWizardScreen extends Component {
             return;
         }
 
+        // eslint-disable-next-line no-sync
         const guardrailError = this.barcodeScannerSync.validateConfirmMovePayload({
             productId: this.state.move.product_id[0],
             lotId: this.selectedLotIdNumber || false,
@@ -1068,6 +1073,7 @@ export class MoveWizardScreen extends Component {
      * @param {Object|null} lot the lot chosen
      */
     async confirmOnLine(lot) {
+        // eslint-disable-next-line no-sync
         await this.barcodeScannerSync.confirmMove({
             moveId: this.moveId,
             moveLineId: this.targetLineId,

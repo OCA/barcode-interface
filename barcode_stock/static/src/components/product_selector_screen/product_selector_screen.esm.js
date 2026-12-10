@@ -3,6 +3,7 @@ import {_t} from "@web/core/l10n/translation";
 import {barcodeMatchDomain} from "@barcode_scanner/utils/scan_match.esm";
 import {barcodeScreens} from "@barcode_scanner/registries.esm";
 import {recordImageUrl} from "../../utils/avatar.esm";
+import {roundQty} from "../../utils/quantity.esm";
 import {useBarcodeHandler} from "@barcode_scanner/hooks/use_barcode_handler.esm";
 import {useBarcodeScanner} from "@barcode_scanner/hooks/use_inventory.esm";
 import {useService} from "@web/core/utils/hooks";

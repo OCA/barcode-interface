@@ -20,6 +20,7 @@ export class PickingScreen extends Component {
         this.dialog = useService("dialog");
         this.feedback = useService("barcodeScannerFeedback");
         this.barcodeScannerState = useService("barcodeScannerState");
+        // eslint-disable-next-line no-sync
         this.barcodeScannerSync = useService("barcodeScannerSync");
         this.setTab = this.setTab.bind(this);
         this.deleteMoveLine = this.deleteMoveLine.bind(this);
@@ -306,6 +307,7 @@ export class PickingScreen extends Component {
         if (!this.state.picking?.id) return;
         this.state.isSaving = true;
         try {
+            // eslint-disable-next-line no-sync
             await this.barcodeScannerSync.stagePicking(
                 {
                     scheduled_date: this.state.picking.scheduled_date || false,
@@ -335,6 +337,7 @@ export class PickingScreen extends Component {
             return;
         }
 
+        // eslint-disable-next-line no-sync
         const guardrailErrors = this.barcodeScannerSync.validatePickingForConfirm();
         if (guardrailErrors.length > 0) {
             for (const err of guardrailErrors) {
@@ -475,6 +478,7 @@ export class PickingScreen extends Component {
                 // Undoing a confirmation voids the scan that produced it, so
                 // the reload below must not chase the line to another tab.
                 this.state.highlightedMoveId = null;
+                // eslint-disable-next-line no-sync
                 await this.barcodeScannerSync.resetMoveLine(moveLineId, {
                     immediate: true,
                 });
@@ -488,6 +492,7 @@ export class PickingScreen extends Component {
 
     async createMoveLine(moveId, productId, qty, lotId = null) {
         const lot = lotId ? this.barcodeScannerState.lotsById[lotId] : null;
+        // eslint-disable-next-line no-sync
         await this.barcodeScannerSync.confirmMove({
             moveId,
             pickingId: this.state.picking.id,
@@ -679,6 +684,7 @@ export class PickingScreen extends Component {
         this.handleBarcode(barcode, parsedData, payload);
     }
 
+    // eslint-disable-next-line complexity
     async handleBarcode(barcode, parsedData = null, payload = {}) {
         const normalized = this.barcodeScannerState.applyScanResult({
             barcode,
@@ -720,6 +726,7 @@ export class PickingScreen extends Component {
                 // scanned delta here -- passing the total would add the existing
                 // quantity a second time (a re-scan jumped by +2 instead of +1).
                 const newQty = roundQty((existingLine.qty_picked || 0) + scannedQty);
+                // eslint-disable-next-line no-sync
                 await this.barcodeScannerSync.confirmMove({
                     moveId: candidateMove.id,
                     pickingId: this.state.picking.id,

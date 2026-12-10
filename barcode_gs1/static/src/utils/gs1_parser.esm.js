@@ -500,6 +500,7 @@ function goodsMeasure(measures) {
  * What each application identifier means comes from Odoo's GS1 nomenclature
  * when one is configured, so a rule added in Settings is honoured here too.
  */
+// eslint-disable-next-line complexity
 export function parseGS1Barcode(barcode) {
     const normalized = applyAlternativeSeparators(normalizeBarcode(barcode));
     const rules = activeRules();

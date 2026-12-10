@@ -192,6 +192,7 @@ export class BarcodeScannerSync {
         }
     }
 
+    // eslint-disable-next-line complexity
     validateConfirmMovePayload(payload) {
         const {productId, lotId, lotName, qtyPicked, createLot} = payload;
         const tracking = this.state.indexes.trackingByProductId[productId];

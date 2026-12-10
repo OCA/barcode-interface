@@ -1,8 +1,8 @@
+import {Component, onWillStart, useState} from "@odoo/owl";
 import {
     PRODUCT_FIELDS,
     PURCHASABLE_PRODUCTS,
 } from "../purchase_screen/purchase_screen.esm";
-import {Component, onWillStart, useState} from "@odoo/owl";
 import {barcodeMatchAnyDomain} from "@barcode_scanner/utils/scan_match.esm";
 import {barcodeScreens} from "@barcode_scanner/registries.esm";
 import {recordImageUrl} from "../../utils/avatar.esm";

@@ -1,12 +1,11 @@
 import {Component, onMounted, onWillStart, onWillUnmount, useState} from "@odoo/owl";
-import {registry} from "@web/core/registry";
-import {useService} from "@web/core/utils/hooks";
-
 import {
     barcodeAppWidgets,
     barcodeScreens,
     barcodeStartupTasks,
 } from "../../registries.esm";
+import {registry} from "@web/core/registry";
+import {useService} from "@web/core/utils/hooks";
 
 export class BarcodeScannerApp extends Component {
     setup() {
