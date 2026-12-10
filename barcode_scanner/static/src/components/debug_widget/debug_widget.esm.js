@@ -1,5 +1,5 @@
 import {Component, useState} from "@odoo/owl";
-import {barcodeAppWidgets} from "@barcode_scanner/js/registries.esm";
+import {barcodeAppWidgets} from "@barcode_scanner/registries.esm";
 import {useService} from "@web/core/utils/hooks";
 
 export class DebugWidget extends Component {

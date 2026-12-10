@@ -1,4 +1,4 @@
-// Import "@barcode_stock_partner_delivery_zone/js/picking_info_delivery_zone.esm";
+// Import "@barcode_stock_partner_delivery_zone/components/picking_info_tab/picking_info_tab.esm";
 import {
     NO_ZONE,
     NO_ZONE_GROUP,
