@@ -1,0 +1,2 @@
+odoo-addon-barcode_gs1 @ git+https://github.com/OCA/barcode-interface.git@refs/pull/37/head#subdirectory=barcode_gs1
+odoo-addon-barcode_stock @ git+https://github.com/OCA/barcode-interface.git@refs/pull/36/head#subdirectory=barcode_stock
