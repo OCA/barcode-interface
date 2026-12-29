@@ -1,5 +1,8 @@
+import {ConnectionLostError} from "@web/core/network/rpc";
 import {Mutex} from "@web/core/utils/concurrency";
+import {_t} from "@web/core/l10n/translation";
 import {debounce} from "@web/core/utils/timing";
+import {errorMessage} from "@barcode_scanner/services/api_service.esm";
 import {registry} from "@web/core/registry";
 
 export const GUARDRAIL_CODES = {
@@ -14,6 +17,9 @@ export const GUARDRAIL_CODES = {
 };
 
 function serializePickingValues(values) {
+    if (!("scheduled_date" in values)) {
+        return values;
+    }
     return {
         ...values,
         scheduled_date: values.scheduled_date
@@ -23,9 +29,10 @@ function serializePickingValues(values) {
 }
 
 export class BarcodeScannerSync {
-    constructor(orm, barcodeScannerState) {
+    constructor(orm, barcodeScannerState, notification = null) {
         this.orm = orm;
         this.state = barcodeScannerState;
+        this.notification = notification;
         this.mutex = new Mutex();
         this.debouncedFlush = debounce(() => this.flush(), 400);
     }
@@ -36,16 +43,33 @@ export class BarcodeScannerSync {
         }
     }
 
+    /**
+     * The keys of what was queued since `before`: new operations, and those
+     * new values were merged into.
+     *
+     * @param {Object[]} before the queue as it was
+     * @returns {Set<String>} the keys
+     */
+    queuedSince(before) {
+        return new Set(
+            this.state.sync.queue
+                .filter((operation) => !before.includes(operation))
+                .map((operation) => operation.key)
+        );
+    }
+
     async stagePicking(values, {immediate = false} = {}) {
+        const before = [...this.state.sync.queue];
         this.state.stagePickingUpdate(values);
         if (immediate) {
-            return this.flush();
+            return this.flush({own: this.queuedSince(before)});
         }
         this.schedule();
         return null;
     }
 
     async confirmMove(payload, {immediate = true} = {}) {
+        const before = [...this.state.sync.queue];
         let lot = null;
         if (payload.createLot) {
             lot = this.state.stageLotCreate({
@@ -71,7 +95,7 @@ export class BarcodeScannerSync {
         });
 
         if (immediate) {
-            await this.flush();
+            await this.flush({own: this.queuedSince(before)});
         } else {
             this.schedule();
         }
@@ -79,15 +103,28 @@ export class BarcodeScannerSync {
     }
 
     async resetMoveLine(moveLineId, {immediate = true} = {}) {
+        const before = [...this.state.sync.queue];
         this.state.stageMoveLineReset(moveLineId);
         if (immediate) {
-            return this.flush();
+            return this.flush({own: this.queuedSince(before)});
         }
         this.schedule();
         return null;
     }
 
-    async flush() {
+    /**
+     * Send what is queued. What Odoo refuses (a picking done or cancelled
+     * meanwhile, say) would only fail again if kept, and hold back everything
+     * queued after it: it is dropped, and the picking read again so that the
+     * screen drops it too. A lost connection keeps what was not sent.
+     *
+     * @param {Object} [options]
+     * @param {Set<String>} [options.own] the keys of the operations the
+     *     caller queued: only their refusal is thrown, the others are told
+     *     apart. Without it, any refusal is thrown.
+     * @returns {Promise<Object[]>} the operations sent
+     */
+    async flush({own = null} = {}) {
         return this.mutex.exec(async () => {
             const queue = [...this.state.sync.queue];
             if (!queue.length) {
@@ -98,21 +135,89 @@ export class BarcodeScannerSync {
             this.state.sync.queue = [];
             this.state.markSyncRunning();
 
-            try {
-                for (const operation of queue) {
-                    await this.flushOperation(operation, queue);
+            const refused = [];
+            // Lots Odoo refused to create, by temporary id: what goes on them
+            // is not sent with an id that does not exist.
+            const refusedLots = new Map();
+            for (const [index, operation] of queue.entries()) {
+                const lotRefusal = refusedLots.get(operation.values?.lot_id);
+                if (lotRefusal) {
+                    refused.push({operation, error: lotRefusal});
+                    continue;
                 }
+                try {
+                    await this.flushOperation(operation, queue);
+                } catch (error) {
+                    if (error instanceof ConnectionLostError) {
+                        // Keep what was not sent, in order, for the next
+                        // flush. What went through is not sent twice.
+                        this.state.sync.queue = [
+                            ...queue.slice(index),
+                            ...this.state.sync.queue,
+                        ];
+                        this.state.markSyncFailed(error);
+                        this.notifyRefusals(refused);
+                        throw error;
+                    }
+                    refused.push({operation, error});
+                    if (operation.type === "lot_create") {
+                        refusedLots.set(operation.tempId, error);
+                    }
+                }
+            }
+            if (!refused.length) {
                 this.state.markSyncDone();
                 if (this.state.sync.queue.length) {
                     this.schedule();
                 }
                 return queue;
-            } catch (error) {
-                this.state.sync.queue = [...queue, ...this.state.sync.queue];
-                this.state.markSyncFailed(error);
-                throw error;
             }
+            this.state.markSyncFailed(refused[0].error);
+            await this.reloadPicking();
+            if (this.state.sync.queue.length) {
+                this.schedule();
+            }
+            // Each refusal is told once: to the caller when it is about what
+            // the caller queued, apart otherwise.
+            const ownRefused = own
+                ? refused.filter(({operation}) => own.has(operation.key))
+                : refused;
+            this.notifyRefusals(refused.filter((item) => !ownRefused.includes(item)));
+            if (ownRefused.length) {
+                throw ownRefused[0].error;
+            }
+            return queue;
         });
+    }
+
+    /**
+     * Read the open picking again: what Odoo refused leaves the screen, a lot
+     * it did not create or a quantity it did not save.
+     */
+    async reloadPicking() {
+        const pickingId = this.state.activePickingId;
+        if (!pickingId) {
+            return;
+        }
+        try {
+            await this.state.preloadPicking(pickingId);
+        } catch {
+            // The picking screen reads it again whenever it opens.
+        }
+    }
+
+    /**
+     * Tell the operator what Odoo refused, each message once.
+     *
+     * @param {Object[]} refused the operations refused, with their error
+     */
+    notifyRefusals(refused) {
+        const messages = new Set(
+            refused.map(({error}) => errorMessage(error, _t("Error while saving")))
+        );
+        for (const message of messages) {
+            this.notification?.add(message, {type: "danger"});
+        }
     }
 
     updateQueuedLotReferences(queue, tempId, lot) {
@@ -362,9 +467,9 @@ export class BarcodeScannerSync {
 }
 
 export const barcodeScannerSyncService = {
-    dependencies: ["orm", "barcodeScannerState"],
-    start(env, {orm, barcodeScannerState}) {
-        return new BarcodeScannerSync(orm, barcodeScannerState);
+    dependencies: ["orm", "barcodeScannerState", "notification"],
+    start(env, {orm, barcodeScannerState, notification}) {
+        return new BarcodeScannerSync(orm, barcodeScannerState, notification);
     },
 };
 

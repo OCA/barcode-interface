@@ -1,16 +1,21 @@
 import {Component, onWillStart, onWillUpdateProps, useState} from "@odoo/owl";
 import {ConfirmationDialog} from "@web/core/confirmation_dialog/confirmation_dialog";
+import {ConnectionLostError} from "@web/core/network/rpc";
 import {PickingDoneList} from "../picking_done_list/picking_done_list.esm";
 import {PickingInfoTab} from "../picking_info_tab/picking_info_tab.esm";
 import {PickingMoveList} from "../picking_move_list/picking_move_list.esm";
 import {_t} from "@web/core/l10n/translation";
 import {barcodeMatchDomain} from "@barcode_scanner/utils/scan_match.esm";
 import {barcodeScreens} from "@barcode_scanner/registries.esm";
+import {errorMessage} from "@barcode_scanner/services/api_service.esm";
 import {roundQty} from "../../utils/quantity.esm";
 import {tabForMove} from "../../utils/move_progress.esm";
 import {useBarcodeHandler} from "@barcode_scanner/hooks/use_barcode_handler.esm";
 import {useBarcodeScanner} from "@barcode_scanner/hooks/use_inventory.esm";
 import {useService} from "@web/core/utils/hooks";
+
+/** The picking fields the operator edits on the information tab. */
+const EDITABLE_PICKING_FIELDS = ["scheduled_date", "note"];
 
 export class PickingScreen extends Component {
     setup() {
@@ -279,6 +284,7 @@ export class PickingScreen extends Component {
                 .replace(" ", "T")
                 .slice(0, 16);
         }
+        this.savedPickingValues = this.editablePickingValues();
         // The scanned line may have just become complete, which moves it from
         // one tab to the other; decide again on the data that was just read.
         this.focusScannedMove();
@@ -303,27 +309,68 @@ export class PickingScreen extends Component {
         });
     }
 
+    editablePickingValues() {
+        return Object.fromEntries(
+            EDITABLE_PICKING_FIELDS.map((field) => [
+                field,
+                this.state.picking[field] || false,
+            ])
+        );
+    }
+
+    /**
+     * Send what the operator changed on the information tab, and only that
+     * (Odoo refuses to write the date of a picking done or cancelled meanwhile,
+     * even the same date), with whatever else is pending.
+     *
+     * @returns {Promise<Boolean>} whether it was saved
+     */
     async savePicking() {
-        if (!this.state.picking?.id) return;
+        if (!this.state.picking?.id) return false;
         this.state.isSaving = true;
         try {
-            // eslint-disable-next-line no-sync
-            await this.barcodeScannerSync.stagePicking(
-                {
-                    scheduled_date: this.state.picking.scheduled_date || false,
-                    note: this.state.picking.note || false,
-                },
-                {immediate: true}
+            const current = this.editablePickingValues();
+            const changed = Object.fromEntries(
+                Object.entries(current).filter(
+                    ([field, value]) => value !== this.savedPickingValues?.[field]
+                )
             );
+            if (Object.keys(changed).length) {
+                // eslint-disable-next-line no-sync
+                await this.barcodeScannerSync.stagePicking(changed);
+            }
+            // What is still pending is sent too, a pick kept while offline
+            // say: the picking is not validated without it.
+            // eslint-disable-next-line no-sync
+            await this.barcodeScannerSync.flush();
+            this.savedPickingValues = current;
             this.inventory.notify(_t("Changes saved successfully"), {
                 type: "success",
             });
-        } catch {
-            this.inventory.notify(_t("Error while saving"), {
+            return true;
+        } catch (error) {
+            if (!(error instanceof ConnectionLostError)) {
+                await this.showSavedPicking();
+            }
+            this.inventory.notify(errorMessage(error, _t("Error while saving")), {
                 type: "danger",
             });
+            return false;
         } finally {
             this.state.isSaving = false;
+        }
+    }
+
+    /**
+     * Odoo refused something and the service read the picking again: show
+     * what Odoo has, not the quantity or the date it refused. A lost
+     * connection leaves the screen as it is, what is pending is sent later.
+     */
+    async showSavedPicking() {
+        try {
+            await this.loadData();
+        } catch {
+            // Read again when the picking is opened.
         }
     }
 
@@ -348,7 +395,10 @@ export class PickingScreen extends Component {
 
         this.state.isValidating = true;
         try {
-            await this.savePicking();
+            // What could not be saved is not validated either.
+            if (!(await this.savePicking())) {
+                return;
+            }
             const action = await this.inventory.call(
                 "stock.picking",
                 "button_validate",
